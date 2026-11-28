@@ -10,6 +10,13 @@ type VoiceDraft = {
   aiInputTokens: number | null; aiOutputTokens: number | null;
 };
 
+function capturedAt(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).format(date);
+}
+
 export function DiaryIdeas({ subjectId, subjectName, disabled, selectedIdeaId, onUse, onClearSelection }: {
   subjectId: string;
   subjectName: string;
@@ -139,10 +146,9 @@ export function DiaryIdeas({ subjectId, subjectName, disabled, selectedIdeaId, o
   }
 
   return (
-    <section className='rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-fuchsia-50 p-5 shadow-lg shadow-amber-100/50 sm:p-7' aria-labelledby={`${subjectId}-ideas-title`}>
+    <section className='rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-fuchsia-50 p-4 shadow-lg shadow-amber-100/50 sm:p-6' aria-labelledby={`${subjectId}-ideas-title`}>
       <p className='text-sm font-bold uppercase tracking-wider text-amber-700'>Memory inbox</p>
       <h3 id={`${subjectId}-ideas-title`} className='mt-1 text-xl font-black text-slate-950'>Ideas for {subjectName}&apos;s diary</h3>
-      <p className='mt-1 text-sm text-slate-600'>Capture a moment now. When you make a diary entry, pick one below or write something new.</p>
       <div className='mt-4 grid gap-2'>
         <Textarea value={newIdea} disabled={disabled || working || processingVoice || recording} onChange={event => setNewIdea(event.target.value)} placeholder='What happened? Add a funny quote, milestone, or small moment…' />
         <div className='rounded-2xl border border-violet-200 bg-white/80 p-3'>
@@ -161,7 +167,7 @@ export function DiaryIdeas({ subjectId, subjectName, disabled, selectedIdeaId, o
             <details className='mt-2'><summary className='cursor-pointer font-semibold'>View original transcript</summary><p className='mt-2 whitespace-pre-wrap'>{voiceDraft.transcript}</p></details>
             <button type='button' className='mt-2 font-semibold text-rose-700 underline' onClick={() => { setVoiceDraft(null); setNewIdea(''); }}>Discard voice draft</button>
           </div> : null}
-          <p className='mt-2 text-xs text-slate-500'>Up to 2 minutes. 1PicDiary does not save the audio; it saves the transcript and your edited memory.</p>
+          <p className='mt-2 text-xs text-slate-500'>Up to 2 minutes. Audio is not saved.</p>
         </div>
         <Button type='button' disabled={disabled || working || processingVoice || recording || !newIdea.trim()} onClick={addIdea} className='sm:justify-self-start'>Add to memory inbox</Button>
       </div>
@@ -184,16 +190,16 @@ export function DiaryIdeas({ subjectId, subjectName, disabled, selectedIdeaId, o
                     </svg>
                   </button>
                 </div>
-                <div role='listbox' aria-label='Saved diary ideas' className='divide-y divide-amber-100'>
+                <div role='listbox' aria-label='Saved diary ideas' className='max-h-80 divide-y divide-amber-100 overflow-y-auto overscroll-contain'>
                   {ideas.map(idea => {
                     const active = activeIdeaId === idea.id;
                     return (
                       <button key={idea.id} type='button' role='option' aria-selected={active} disabled={disabled || working}
                         onClick={() => setActiveIdeaId(idea.id)}
-                        className={`block w-full px-4 py-3 text-left transition focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'bg-violet-100 ring-2 ring-inset ring-violet-500' : 'bg-white/70 hover:bg-amber-50'}`}>
+                        className={`relative block w-full border-l-4 px-4 py-3 text-left transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-violet-500 bg-violet-100' : 'border-transparent bg-white/70 hover:bg-amber-50'}`}>
                         <span className='block whitespace-pre-wrap text-sm font-medium text-slate-900'>{idea.idea_text}</span>
                         <span className='mt-1 flex items-center justify-between gap-2 text-xs text-slate-500'>
-                          <span>{idea.source_type === 'voice' ? 'Voice · ' : ''}Captured {new Date(idea.created_at).toLocaleString()}</span>
+                          <span>{idea.source_type === 'voice' ? 'Voice · ' : ''}{capturedAt(idea.created_at)}</span>
                           {selectedIdeaId === idea.id ? <span className='shrink-0 rounded-full bg-violet-600 px-2 py-0.5 font-bold text-white'>In diary</span> : null}
                         </span>
                       </button>

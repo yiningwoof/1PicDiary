@@ -263,19 +263,10 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
 
   return (
     <div className='grid gap-5'>
-      <div className='rounded-3xl border border-cyan-200 bg-gradient-to-r from-cyan-50 via-white to-violet-50 p-5 text-slate-900 shadow-lg shadow-cyan-100/50'>
-        <p className='mb-1 text-sm font-bold uppercase tracking-wider text-cyan-700'>Step 2</p>
-        <h2 className='text-2xl font-bold'>
-          2. Create a diary entry for {subjectName}
-        </h2>
-        <p className='mt-1 break-words text-sm'>
-          Saving to: <strong>{albumTitle}</strong>
-        </p>
-        {subject.save_originals && (
-          <p className='mt-1 break-words text-sm'>
-            Original photos: <strong>{subject.originals_album_title}</strong>
-          </p>
-        )}
+      <div className='rounded-3xl border border-cyan-200 bg-gradient-to-r from-cyan-50 via-white to-violet-50 p-4 text-slate-900 shadow-md shadow-cyan-100/50 sm:p-5'>
+        <p className='text-sm font-bold uppercase tracking-wider text-cyan-700'>New diary</p>
+        <h2 className='mt-1 text-2xl font-bold'>{subjectName}</h2>
+        <p className='mt-1 break-words text-xs text-slate-600'>Saving to <strong>{albumTitle}</strong>{subject.save_originals ? ` · Originals in ${subject.originals_album_title}` : ''}</p>
       </div>
       {recoveryDraft ? (
         <div className='rounded-3xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-5 shadow-md shadow-amber-100/60' role='status'>
@@ -329,9 +320,6 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
             setSaveState({ kind: 'idle' });
           }}
         />
-        <p className='text-sm text-slate-600'>
-          The day this memory happened, even if you are saving it later.
-        </p>
         <label htmlFor={`${subject.id}-photo`} className='text-sm font-medium'>
           Photo
         </label>
@@ -354,11 +342,10 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
             setSaveState({ kind: 'idle' });
           }}
         />
-        <p className='text-sm text-slate-600'>
-          JPEG, PNG, WebP, AVIF, HEIC/HEIF, TIFF, and GIF are supported. For a
-          Live or Motion Photo, the still image is used for the diary; the full
-          original is kept when original-photo saving is enabled.
-        </p>
+        <details className='text-xs text-slate-500'>
+          <summary className='cursor-pointer font-medium'>Supported photo formats</summary>
+          <p className='mt-2'>JPEG, PNG, WebP, AVIF, HEIC/HEIF, TIFF, and GIF. Live or Motion Photos use the still image for the diary.</p>
+        </details>
 
         <label htmlFor={`${subject.id}-diary`} className='text-sm font-medium'>
           Diary line
