@@ -7,7 +7,17 @@ import { Input } from '@/components/ui/input';
 import { albumNames } from '@/lib/album-names';
 import type { DiarySubject } from '@/lib/subjects';
 
-export function SubjectDiaries({ children: renderDiary }: { children: (subject: DiarySubject) => ReactNode }) {
+export type DiaryWorkspace = 'setup' | 'ideas' | 'diary';
+
+const workspaceItems: Array<{ id: DiaryWorkspace; label: string; shortLabel: string; icon: string }> = [
+  { id: 'setup', label: 'Setup', shortLabel: 'Setup', icon: '⚙' },
+  { id: 'ideas', label: 'Memory ideas', shortLabel: 'Ideas', icon: '✦' },
+  { id: 'diary', label: 'Create diary', shortLabel: 'Diary', icon: '▣' },
+];
+
+export function SubjectDiaries({ children: renderDiary }: {
+  children: (subject: DiarySubject, workspace: DiaryWorkspace, navigate: (workspace: DiaryWorkspace) => void) => ReactNode;
+}) {
   const [profiles, setProfiles] = useState<DiarySubject[]>([]);
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
@@ -23,6 +33,7 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
   const [deletingId, setDeletingId] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [subjectNotice, setSubjectNotice] = useState('');
+  const [workspace, setWorkspace] = useState<DiaryWorkspace>('setup');
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const albumTitle = customAlbum ?? name.trim();
   const albums = albumNames(albumTitle);
@@ -77,6 +88,7 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
       if (!response.ok) throw new Error(result.error ?? 'Unable to add your subject.');
       setProfiles((current) => [...current, result.subject]);
       setSelected(result.subject.id);
+      setWorkspace('diary');
       setName('');
       setCustomAlbum(null);
       setSaveOriginals(true);
@@ -98,7 +110,10 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
       if (!response.ok) throw new Error(result.error ?? 'Unable to delete this subject.');
 
       setProfiles((current) => current.filter((subject) => subject.id !== subjectToDelete.id));
-      if (selected === subjectToDelete.id) setSelected('');
+      if (selected === subjectToDelete.id) {
+        setSelected('');
+        setWorkspace('setup');
+      }
       setSubjectNotice(`${subjectToDelete.name} was removed from 1PicDiary. Their Google Photos albums and photos were kept.`);
       setSubjectToDelete(null);
     } catch (error) {
@@ -117,18 +132,31 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
   ];
 
   return (
-    <main className='mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-8'>
-      <header className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-rose-400 px-6 py-8 text-white shadow-xl shadow-violet-200/60 sm:px-9'>
+    <main className='mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pb-28 pt-4 sm:p-8'>
+      <header className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-rose-400 px-5 py-5 text-white shadow-xl shadow-violet-200/60 sm:px-8 sm:py-6'>
         <div aria-hidden='true' className='absolute -right-12 -top-16 h-48 w-48 rounded-full bg-amber-300/40 blur-2xl' />
         <div aria-hidden='true' className='absolute -bottom-20 left-20 h-48 w-48 rounded-full bg-cyan-300/30 blur-2xl' />
-        <div className='relative space-y-3'>
+        <div className='relative flex flex-wrap items-center justify-between gap-4'>
+          <div>
           <p className='text-sm font-semibold uppercase tracking-[0.22em] text-white/80'>One photo · one memory</p>
-          <h1 className='text-4xl font-black tracking-tight sm:text-5xl'>1PicDiary</h1>
-          <p className='max-w-xl text-base text-white/90 sm:text-lg'>Choose who or what your diary is about, then add a photo and a memory.</p>
-          <Link className='inline-flex min-h-11 items-center rounded-full bg-white/95 px-5 py-2 text-sm font-bold text-violet-700 shadow-sm transition hover:bg-amber-50' href='/connect-google-photos'>Set up Google Photos →</Link>
+          <h1 className='mt-1 text-3xl font-black tracking-tight sm:text-4xl'>1PicDiary</h1>
+          </div>
+          <Link className='inline-flex min-h-10 items-center rounded-full bg-white/95 px-4 py-2 text-sm font-bold text-violet-700 shadow-sm transition hover:bg-amber-50' href='/connect-google-photos'>Google Photos</Link>
         </div>
       </header>
-      <section className='grid gap-4 rounded-3xl border border-white/80 bg-white/85 p-5 shadow-lg shadow-violet-100/60 backdrop-blur sm:p-7' aria-labelledby='choose-subject'>
+
+      <nav className='sticky top-3 z-30 hidden grid-cols-3 gap-2 rounded-2xl border border-white/80 bg-white/90 p-2 shadow-lg shadow-violet-100/60 backdrop-blur sm:grid' aria-label='Diary workspace'>
+        {workspaceItems.map((item) => {
+          const unavailable = item.id !== 'setup' && !selected;
+          return <button key={item.id} type='button' disabled={unavailable} aria-current={workspace === item.id ? 'page' : undefined}
+            onClick={() => setWorkspace(item.id)}
+            className={`min-h-12 rounded-xl px-4 font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${workspace === item.id ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600 hover:bg-violet-50 hover:text-violet-800'}`}>
+            <span className='mr-2' aria-hidden='true'>{item.icon}</span>{item.label}
+          </button>;
+        })}
+      </nav>
+
+      <section className={`${workspace === 'setup' ? 'grid' : 'hidden'} gap-4 rounded-3xl border border-white/80 bg-white/85 p-5 shadow-lg shadow-violet-100/60 backdrop-blur sm:p-7`} aria-labelledby='choose-subject'>
         <div>
           <p className='mb-1 text-sm font-bold uppercase tracking-wider text-fuchsia-600'>Step 1</p>
           <h2 id='choose-subject' className='text-2xl font-bold text-slate-900'>Choose a subject</h2>
@@ -149,7 +177,7 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
               <div key={subject.id}
                 className={`group flex min-w-0 items-stretch overflow-hidden rounded-2xl border shadow-sm transition ${subjectColors[index % subjectColors.length]} ${selected === subject.id ? 'ring-2 ring-violet-500 ring-offset-2' : ''}`}>
                 <button type='button' aria-pressed={selected === subject.id}
-                  onClick={() => setSelected(subject.id)}
+                  onClick={() => { setSelected(subject.id); setWorkspace('diary'); }}
                   className='min-h-20 min-w-0 flex-1 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-violet-600'>
                   <span className='block break-words text-lg font-bold text-slate-900'>{subject.name}</span>
                   <span className='block break-words text-sm text-slate-600'>{subject.diary_album_title}</span>
@@ -187,11 +215,25 @@ export function SubjectDiaries({ children: renderDiary }: { children: (subject: 
           </details>
         )}
       </section>
-      {subjectNotice && <p role='status' className='rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900'>{subjectNotice}</p>}
-      {ready && !selected && profiles.length > 0 && <p className='rounded-2xl bg-amber-50 p-4 text-sm text-amber-950'>Select a subject above to upload a photo. Each subject’s unfinished diary stays separate while this page is open.</p>}
+      {workspace === 'setup' && subjectNotice && <p role='status' className='rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900'>{subjectNotice}</p>}
+      {workspace === 'setup' && ready && !selected && profiles.length > 0 && <p className='rounded-2xl bg-amber-50 p-4 text-sm text-amber-950'>Select a subject above to start a diary. Each subject’s unfinished diary stays separate while this page is open.</p>}
       {profiles.map((subject) => (
-        <div key={subject.id} hidden={selected !== subject.id}>{renderDiary(subject)}</div>
+        <div key={subject.id} hidden={selected !== subject.id}>{renderDiary(subject, workspace, setWorkspace)}</div>
       ))}
+
+      <nav className='fixed inset-x-0 bottom-0 z-40 border-t border-violet-100 bg-white/95 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_30px_rgba(76,29,149,0.12)] backdrop-blur sm:hidden' aria-label='Diary workspace'>
+        <div className='mx-auto grid max-w-md grid-cols-3 gap-2'>
+          {workspaceItems.map((item) => {
+            const unavailable = item.id !== 'setup' && !selected;
+            return <button key={item.id} type='button' disabled={unavailable} aria-current={workspace === item.id ? 'page' : undefined}
+              onClick={() => setWorkspace(item.id)}
+              className={`grid min-h-14 place-items-center rounded-2xl px-2 py-1 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-35 ${workspace === item.id ? 'bg-violet-600 text-white shadow-md shadow-violet-200' : 'text-slate-600'}`}>
+              <span className='text-lg leading-none' aria-hidden='true'>{item.icon}</span>
+              <span>{item.shortLabel}</span>
+            </button>;
+          })}
+        </div>
+      </nav>
 
       <dialog ref={deleteDialogRef}
         aria-labelledby='delete-subject-title'
