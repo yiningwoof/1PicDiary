@@ -196,7 +196,7 @@ export function DiaryIdeas({ subjectId, subjectName, disabled, selectedIdeaId, o
                     return (
                       <button key={idea.id} type='button' role='option' aria-selected={active} disabled={disabled || working}
                         onClick={() => setActiveIdeaId(idea.id)}
-                        className={`relative block w-full border-l-4 px-4 py-3 text-left transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-violet-500 bg-violet-100' : 'border-transparent bg-white/70 hover:bg-amber-50'}`}>
+                        className={`relative block w-full border-l-4 px-4 py-3 text-left transition focus-visible:border-violet-500 focus-visible:bg-violet-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-violet-500 bg-violet-100' : 'border-transparent bg-white/70 hover:bg-amber-50'}`}>
                         <span className='block whitespace-pre-wrap text-sm font-medium text-slate-900'>{idea.idea_text}</span>
                         <span className='mt-1 flex items-center justify-between gap-2 text-xs text-slate-500'>
                           <span>{idea.source_type === 'voice' ? 'Voice · ' : ''}{capturedAt(idea.created_at)}</span>
