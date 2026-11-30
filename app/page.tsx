@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SubjectDiaries } from '@/components/subject-diaries';
+import { SubjectDiaries, type DiaryWorkspace } from '@/components/subject-diaries';
 import { localDiaryDate, isDiaryDate } from '@/lib/diary-date';
 import type { DiarySubject } from '@/lib/subjects';
 
@@ -54,12 +54,16 @@ function friendlyTime(value: string) {
 export default function Home() {
   return (
     <SubjectDiaries>
-      {(subject) => <DiaryEditor key={subject.id} subject={subject} />}
+      {(subject, workspace, navigate) => <DiaryEditor key={subject.id} subject={subject} workspace={workspace} navigate={navigate} />}
     </SubjectDiaries>
   );
 }
 
-function DiaryEditor({ subject }: { subject: DiarySubject }) {
+function DiaryEditor({ subject, workspace, navigate }: {
+  subject: DiarySubject;
+  workspace: DiaryWorkspace;
+  navigate: (workspace: DiaryWorkspace) => void;
+}) {
   const subjectName = subject.name;
   const albumTitle = subject.diary_album_title;
   const [diaryDate, setDiaryDate] = useState(() => localDiaryDate());
@@ -128,6 +132,7 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
     storeDraft(idea.idea_text, diaryDate);
     setLayoutReady(false);
     setSaveState({ kind: 'idle' });
+    navigate('diary');
   }
 
   function discardDraft() {
@@ -263,6 +268,19 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
 
   return (
     <div className='grid gap-5'>
+      <div className={`${workspace === 'ideas' ? 'grid' : 'hidden'} gap-4`}>
+        <DiaryIdeas
+          key={`${subject.id}:${consumedIdeaId ?? 'active'}`}
+          subjectId={subject.id}
+          subjectName={subjectName}
+          disabled={saving}
+          selectedIdeaId={selectedIdea?.id ?? null}
+          onUse={useDiaryIdea}
+          onClearSelection={() => setSelectedIdea(null)}
+        />
+      </div>
+
+      <div className={`${workspace === 'diary' ? 'grid' : 'hidden'} gap-5`}>
       <div className='rounded-3xl border border-cyan-200 bg-gradient-to-r from-cyan-50 via-white to-violet-50 p-4 text-slate-900 shadow-md shadow-cyan-100/50 sm:p-5'>
         <p className='text-sm font-bold uppercase tracking-wider text-cyan-700'>New diary</p>
         <h2 className='mt-1 text-2xl font-bold'>{subjectName}</h2>
@@ -286,15 +304,6 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
           <Button type='button' variant='outline' className='mt-3' onClick={() => applyEntry(lastSaved)}>Use text and date again</Button>
         </div>
       ) : null}
-      <DiaryIdeas
-        key={`${subject.id}:${consumedIdeaId ?? 'active'}`}
-        subjectId={subject.id}
-        subjectName={subjectName}
-        disabled={saving}
-        selectedIdeaId={selectedIdea?.id ?? null}
-        onUse={useDiaryIdea}
-        onClearSelection={() => setSelectedIdea(null)}
-      />
       <fieldset
         disabled={saving}
         className='grid min-w-0 gap-3 rounded-3xl border border-white/80 bg-white/85 p-5 shadow-lg shadow-violet-100/50 backdrop-blur sm:p-7'
@@ -392,6 +401,7 @@ function DiaryEditor({ subject }: { subject: DiarySubject }) {
           <p className='text-xs text-slate-500'>The positioned image above is what will be saved.</p>
         </div>
       </fieldset>
+      </div>
 
       {saveState.kind !== 'idle' ? (
         <SaveStatusModal state={saveState} onClose={() => setSaveState({ kind: 'idle' })} onReconnect={reconnectAndResume} />
